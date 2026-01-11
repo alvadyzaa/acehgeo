@@ -1,0 +1,757 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Monitor MBG - Realtime System</title>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <style>
+        /* --- CSS VARIABLES --- */
+        :root {
+            --primary: #0F172A; 
+            --primary-light: #F1F5F9;
+            --accent: #2563EB;
+            --danger: #DC2626;
+            --bg-body: #F8FAFC;
+            --bg-card: #FFFFFF;
+            --text-main: #334155;
+            --text-muted: #64748B;
+            --border: #E2E8F0;
+            --radius: 16px;
+            --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+            --shadow-hover: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Figtree', sans-serif;
+            background-color: var(--bg-body);
+            color: var(--text-main);
+            padding: 2rem 1rem;
+            min-height: 100vh;
+            overflow-x: hidden; 
+            display: flex; flex-direction: column;
+        }
+
+        .container { max-width: 1000px; margin: 0 auto; flex: 1; width: 100%; }
+
+        /* --- HEADER SECTION (FLEX LAYOUT) --- */
+        .header-wrapper {
+            display: flex; justify-content: space-between; align-items: flex-start;
+            margin-bottom: 2.5rem; gap: 20px;
+        }
+
+        .brand-section h1 { font-size: 2rem; font-weight: 800; color: #1e293b; margin-bottom: 5px; letter-spacing: -0.03em; }
+        .brand-section p { color: var(--text-muted); font-size: 1rem; }
+
+        /* --- WIDGET JAM & CUACA (CLEAN MODERN) --- */
+        .widget-box {
+            background: white; border: 1px solid var(--border);
+            padding: 12px 20px; border-radius: 16px;
+            box-shadow: var(--shadow); text-align: right;
+            min-width: 160px;
+        }
+        
+        .clock-time { font-size: 1.5rem; font-weight: 800; color: var(--primary); line-height: 1; margin-bottom: 4px; font-variant-numeric: tabular-nums; }
+        .clock-date { font-size: 0.8rem; color: var(--text-muted); font-weight: 500; margin-bottom: 8px; }
+        
+        .weather-info { 
+            display: flex; align-items: center; justify-content: flex-end; gap: 6px; 
+            font-size: 0.85rem; font-weight: 600; color: var(--accent);
+            padding-top: 8px; border-top: 1px solid #F1F5F9;
+        }
+
+        /* --- MODE SWITCHER --- */
+        .mode-switcher {
+            display: flex; justify-content: center; gap: 8px; margin-bottom: 2.5rem;
+            background: #fff; padding: 6px; border-radius: 50px; 
+            border: 1px solid var(--border); width: fit-content; margin-left: auto; margin-right: auto;
+            box-shadow: var(--shadow);
+        }
+        .mode-btn {
+            border: none; background: transparent; padding: 10px 24px; border-radius: 40px;
+            font-weight: 600; font-size: 0.95rem; cursor: pointer; color: var(--text-muted);
+            transition: all 0.2s;
+        }
+        .mode-btn.active { background: var(--primary); color: white; }
+        .mode-btn:hover:not(.active) { background: var(--primary-light); }
+
+        /* --- SEARCH BOX --- */
+        .search-box-large { position: relative; max-width: 600px; margin: 0 auto 1.5rem; z-index: 50; }
+        .input-main {
+            width: 100%; padding: 1rem 1rem 1rem 3.5rem; font-size: 1rem;
+            border: 2px solid var(--border); border-radius: 16px;
+            box-shadow: var(--shadow); font-family: inherit; transition: all 0.2s;
+        }
+        .input-main:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.1); }
+        .icon-search { position: absolute; left: 1.2rem; top: 50%; transform: translateY(-50%); color: var(--text-muted); width: 22px; }
+
+        /* --- QUICK TAGS --- */
+        .quick-tags { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; margin-bottom: 2rem; }
+        .tag-pill {
+            background: #EFF6FF; color: var(--accent); padding: 6px 14px; border-radius: 20px;
+            font-size: 0.85rem; font-weight: 600; cursor: pointer; border: 1px solid #DBEAFE; transition: all 0.2s;
+        }
+        .tag-pill:hover { background: var(--accent); color: white; transform: translateY(-1px); }
+
+        /* --- NEWS FILTER --- */
+        .news-filter-bar { display: flex; justify-content: center; gap: 15px; margin-bottom: 2rem; border-bottom: 1px solid var(--border); padding-bottom: 1rem; overflow-x: auto; }
+        .filter-tab { background: transparent; border: none; font-weight: 600; color: var(--text-muted); cursor: pointer; padding: 5px 10px; position: relative; font-size: 0.95rem; white-space: nowrap; }
+        .filter-tab.active { color: var(--primary); }
+        .filter-tab.active::after { content: ''; position: absolute; bottom: -17px; left: 0; width: 100%; height: 3px; background: var(--primary); border-radius: 3px 3px 0 0; }
+        .count-badge { font-size: 0.75rem; background: #e2e8f0; padding: 2px 8px; border-radius: 12px; margin-left: 6px; vertical-align: middle; color: #475569; }
+
+        /* --- NEWS GRID --- */
+        .news-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 1.5rem; }
+        .news-card {
+            background: white; border: 1px solid var(--border); border-radius: var(--radius);
+            overflow: hidden; transition: all 0.2s; display: flex; flex-direction: column; text-decoration: none; color: inherit; height: 100%;
+        }
+        .news-card:hover { transform: translateY(-4px); box-shadow: var(--shadow-hover); border-color: #cbd5e1; }
+        .news-content { padding: 1.5rem; flex: 1; display: flex; flex-direction: column; }
+        .news-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+        .news-badge { font-size: 0.65rem; font-weight: 800; padding: 4px 8px; border-radius: 6px; text-transform: uppercase; letter-spacing: 0.05em; }
+        .time-ago { font-size: 0.75rem; color: #94a3b8; font-weight: 500; }
+        .news-title { font-size: 1.15rem; font-weight: 700; color: #1e293b; margin-bottom: 0.75rem; line-height: 1.4; }
+        .news-snippet { font-size: 0.9rem; color: #64748B; line-height: 1.6; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; margin-bottom: 1.5rem; }
+        .news-footer { margin-top: auto; padding-top: 1rem; border-top: 1px solid #f1f5f9; display: flex; align-items: center; color: var(--accent); font-weight: 600; font-size: 0.9rem; }
+        .news-footer svg { width: 16px; height: 16px; margin-left: 4px; transition: transform 0.2s; }
+        .news-card:hover .news-footer svg { transform: translateX(3px); }
+
+        /* Badge Colors */
+        .badge-detik { background: #e0e7ff; color: #3730a3; }
+        .badge-kompas { background: #dbeafe; color: #1e40af; }
+        .badge-cnn { background: #fee2e2; color: #991b1b; }
+        .badge-tribun { background: #e0f2fe; color: #075985; }
+        .badge-republika { background: #ecfeff; color: #155e75; }
+        .badge-tempo { background: #fef2f2; color: #b91c1c; }
+        .badge-cnbc { background: #eff6ff; color: #1d4ed8; }
+        .badge-liputan6 { background: #ffedd5; color: #c2410c; }
+        .badge-viva { background: #ffe4e6; color: #be123c; }
+        .badge-merdeka { background: #fce7f3; color: #be185d; }
+        .badge-okezone { background: #ffedd5; color: #ea580c; }
+        .badge-suara { background: #dcfce7; color: #15803d; }
+        .badge-kumparan { background: #f3e8ff; color: #7e22ce; }
+        .badge-bisnis { background: #f1f5f9; color: #334155; }
+        .badge-kontan { background: #ecfccb; color: #4d7c0f; }
+        .badge-idn { background: #ffe4e6; color: #e11d48; }
+        .badge-tirto { background: #f1f5f9; color: #475569; }
+        .badge-bola { background: #d1fae5; color: #047857; }
+        
+        .badge-serambi { background: #dcfce7; color: #166534; } 
+        .badge-ajnn { background: #fef9c3; color: #854d0e; }
+        .badge-antara { background: #fee2e2; color: #b91c1c; } 
+        .badge-dialeksis { background: #f3e8ff; color: #6b21a8; }
+        .badge-portalsatu { background: #ffedd5; color: #c2410c; }
+        .badge-infoaceh { background: #e0f2fe; color: #0369a1; }
+        .badge-acehportal { background: #ffe4e6; color: #be123c; }
+        .badge-kanalinspirasi { background: #f1f5f9; color: #334155; }
+        .badge-rmol { background: #fee2e2; color: #b91c1c; }
+        .badge-acehonline { background: #d1fae5; color: #047857; }
+        .badge-waspada { background: #fefce8; color: #a16207; }
+        .badge-kabaraceh { background: #ecfeff; color: #0e7490; }
+        .badge-kontras { background: #f0fdf4; color: #15803d; }
+        .badge-koran { background: #fff1f2; color: #be123c; }
+        .badge-seputar { background: #f8fafc; color: #475569; }
+        .badge-prohaba { background: #fef3c7; color: #92400e; } 
+        .badge-beritakini { background: #e0e7ff; color: #4338ca; }
+
+        /* --- WILAYAH CONTROLS --- */
+        .data-control { margin: 1.5rem auto 2.5rem auto; display: flex; justify-content: center; align-items: center; gap: 15px; flex-wrap: wrap; width: 100%; }
+        .status-badge { font-size: 0.85rem; background: #fff; color: #64748B; padding: 10px 18px; border-radius: 50px; font-weight: 600; display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--border); box-shadow: var(--shadow); transition: all 0.3s; }
+        .status-badge::before { content: ''; width: 8px; height: 8px; background: #94a3b8; border-radius: 50%; }
+        .status-badge.active { background: #F0FDF4; color: #15803d; border-color: #BBF7D0; }
+        .status-badge.active::before { background: #22c55e; box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.2); }
+        .btn-load { background-color: var(--primary); color: white; border: none; padding: 10px 24px; border-radius: 50px; font-size: 0.95rem; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; transition: 0.2s; box-shadow: 0 4px 6px -1px rgba(15, 23, 42, 0.2); }
+        .btn-load:hover { transform: translateY(-2px); box-shadow: 0 8px 12px -1px rgba(15, 23, 42, 0.3); }
+        .btn-load.danger { background-color: white; color: var(--danger); border: 2px solid var(--danger); }
+        .btn-load.danger:hover { background-color: #FEF2F2; }
+
+        /* Wilayah Card & Table */
+        .result-card { background: var(--bg-card); border-radius: var(--radius); border: 1px solid var(--border); overflow: hidden; display: none; box-shadow: var(--shadow); margin-top: 1.5rem; }
+        .card-header { padding: 1.5rem; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; background: #fafafa; }
+        .table-responsive { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; font-size: 0.95rem; min-width: 600px; }
+        th { background: #F8FAFC; text-align: left; padding: 1rem 1.5rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase; font-size: 0.75rem; letter-spacing: 0.05em; }
+        td { padding: 1rem 1.5rem; border-top: 1px solid var(--border); }
+        .btn-map { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; background: white; border: 1px solid var(--border); border-radius: 8px; color: var(--text-main); font-size: 0.85rem; font-weight: 600; text-decoration: none; transition: 0.2s; }
+        .btn-map:hover { border-color: var(--primary); color: var(--primary); background: #f8fafc; }
+        .filter-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; max-width: 600px; margin: 0 auto; }
+        select { width: 100%; padding: 0.9rem; border: 1px solid var(--border); border-radius: 12px; font-size: 0.95rem; background: #fff; appearance: none; background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%236b7280' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M6 8l4 4 4-4'/%3e%3c/svg%3e"); background-position: right 0.75rem center; background-repeat: no-repeat; background-size: 1.25em; transition: 0.2s; }
+        select:focus { border-color: var(--accent); outline: none; }
+        
+        .suggestions-box { position: absolute; top: 110%; left: 0; right: 0; background: white; border-radius: 12px; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.1); display: none; max-height: 300px; overflow-y: auto; z-index: 100; border: 1px solid var(--border); }
+        .suggestions-box.active { display: block; }
+        .suggestion-item { padding: 12px 20px; border-bottom: 1px solid #f1f5f9; cursor: pointer; display: flex; justify-content: space-between; align-items: center; }
+        .suggestion-item.selected { background: #f1f5f9; border-left: 3px solid var(--accent); }
+        .suggestion-item:hover { background: #f8fafc; }
+
+        /* Toast & Loader */
+        .toast-container { position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%) translateY(100px); background: white; border-radius: 12px; padding: 16px 24px; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.1), 0 8px 10px -6px rgba(0,0,0,0.1); display: flex; align-items: center; gap: 12px; opacity: 0; transition: all 0.5s cubic-bezier(0.68, -0.55, 0.265, 1.55); z-index: 9999; border: 1px solid #E2E8F0; }
+        .toast-container.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+        .toast-icon { width: 24px; height: 24px; background: #DCFCE7; color: #166534; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+        .toast-icon.reset { background: #FEE2E2; color: #991B1B; }
+        .toast-message { font-size: 0.95rem; font-weight: 600; color: #1e293b; }
+        footer { margin-top: auto; padding: 3rem 1rem 1rem 1rem; text-align: center; color: #94a3b8; font-size: 0.85rem; }
+        .footer-line { width: 50px; height: 2px; background: #e2e8f0; margin: 0 auto 1rem auto; }
+        .loading-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(255,255,255,0.95); z-index: 999; display: none; align-items: center; justify-content: center; flex-direction: column; text-align: center; }
+        .loading-overlay.active { display: flex; }
+        .spinner { width: 40px; height: 40px; border: 4px solid #E2E8F0; border-top-color: var(--primary); border-radius: 50%; animation: spin 1s linear infinite; }
+        @keyframes spin { 100% { transform: rotate(360deg); } }
+
+        @media (max-width: 640px) {
+            .header-wrapper { flex-direction: column; align-items: center; text-align: center; gap: 1rem; }
+            .brand-section h1 { font-size: 1.6rem; }
+            .widget-box { width: 100%; display: flex; justify-content: space-between; align-items: center; }
+            .weather-info { border-top: none; padding-top: 0; border-left: 1px solid #F1F5F9; padding-left: 10px; }
+            .filter-grid, .news-grid { grid-template-columns: 1fr; }
+            .news-filter-bar { overflow-x: auto; justify-content: flex-start; padding-bottom: 5px; }
+            .filter-tab { white-space: nowrap; }
+            .toast-container { width: 90%; justify-content: center; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="toast" class="toast-container"><div id="toastIcon" class="toast-icon"></div><div id="toastMessage" class="toast-message"></div></div>
+    <div id="loadingOverlay" class="loading-overlay"><div class="spinner"></div><p id="loadingText" style="margin-top:15px; font-weight:600; color:#334155;">Memproses Data...</p></div>
+
+    <div class="container">
+        
+        <div class="header-wrapper">
+            <div class="brand-section">
+                <h1>Aceh Geo & News</h1>
+                <p>Monitor Program MBG & Data Wilayah Aceh</p>
+                
+            </div>
+            
+            <div class="widget-box">
+                <div id="clockTime" class="clock-time">00:00:00</div>
+                <div id="clockDate" class="clock-date">...</div>
+                <div id="weatherInfo" class="weather-info">
+                    <svg class="animate-spin" style="width:14px; height:14px;" fill="none" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle></svg>
+                </div>
+            </div>
+        </div>
+
+        <div class="mode-switcher">
+            <button class="mode-btn active" id="btnModeBerita" onclick="switchMode('BERITA')">📰 Monitor MBG</button>
+            <button class="mode-btn" id="btnModeWilayah" onclick="switchMode('WILAYAH')">🗺️ Data Wilayah</button>
+        </div>
+
+        <div id="wrapperBerita">
+            <div class="search-box-large">
+                <svg class="icon-search" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                </svg>
+                <input type="text" id="newsSearch" class="input-main" placeholder="Cari topik (MBG, BGN, Gizi, Stunting)...">
+            </div>
+
+            <div class="quick-tags">
+                <div class="tag-pill" onclick="fetchNews('MBG')">#MBG</div>
+                <div class="tag-pill" onclick="fetchNews('BGN')">#BGN</div>
+                <div class="tag-pill" onclick="fetchNews('Gizi')">#GiziNasional</div>
+                <div class="tag-pill" onclick="fetchNews('Dapur')">#DapurSehat</div>
+                <div class="tag-pill" onclick="fetchNews('Keracunan')">#InfoKeracunan</div>
+            </div>
+
+            <div class="news-filter-bar">
+                <button class="filter-tab active" onclick="setNewsFilter('ALL', this)">Semua <span id="countAll" class="count-badge">0</span></button>
+                <button class="filter-tab" onclick="setNewsFilter('LOKAL', this)">Lokal Aceh <span id="countLokal" class="count-badge">0</span></button>
+                <button class="filter-tab" onclick="setNewsFilter('NASIONAL', this)">Nasional <span id="countNasional" class="count-badge">0</span></button>
+            </div>
+
+            <div id="newsGrid" class="news-grid"></div>
+
+            <div id="fallbackSearch" style="display:none; grid-column:1/-1; text-align:center; margin-top:2rem; padding:2rem; background:#EFF6FF; border:1px dashed #BFDBFE; border-radius:12px;">
+                <p style="color:#475569; font-size:0.9rem;">Tidak menemukan berita spesifik di RSS Feed?</p>
+                <a href="#" id="btnGoogleNews" target="_blank" style="background:white; border:1px solid #BFDBFE; padding:10px 20px; border-radius:8px; color:var(--accent); text-decoration:none; display:inline-block; margin-top:10px; font-weight:600;">
+                    Cari di Google News
+                </a>
+            </div>
+        </div>
+
+        <div id="wrapperWilayah" style="display:none;">
+            <div class="search-box-large">
+                <svg class="icon-search" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                </svg>
+                <input type="text" id="globalSearch" class="input-main" placeholder="Cari Desa / Kecamatan..." autocomplete="off">
+                <div id="suggestions" class="suggestions-box"></div>
+            </div>
+
+            <div class="data-control">
+                <div id="dbStatus" class="status-badge">Mode Ringan (Kab/Kec)</div>
+                <button id="btnLoadAll" class="btn-load">
+                    <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                    Load Semua Desa (6.500+)
+                </button>
+            </div>
+
+            <div class="filter-grid">
+                <select id="regencySelect"><option value="">-- Pilih Kabupaten --</option></select>
+                <select id="districtSelect" disabled><option value="">-- Pilih Kecamatan --</option></select>
+            </div>
+
+            <div id="resultCard" class="result-card">
+                <div class="card-header">
+                    <div>
+                        <h2 id="resultTitle" style="font-size:1.1rem; font-weight:700;">Hasil Pencarian</h2>
+                        <div id="resultSubtitle" style="color:#64748B; font-size:0.85rem;">Detail lokasi</div>
+                    </div>
+                    <div style="font-size:0.85rem; color:#64748B;">Total: <strong id="totalCount">0</strong></div>
+                </div>
+                <div class="table-responsive">
+                    <table id="dataTable">
+                        <tbody id="tableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <footer>
+        <div class="footer-line"></div>
+        <p>Data fetch/update terakhir: <span id="lastUpdate" style="font-weight:600; color:#334155;">-</span></p>
+        <p><b>Made by Alvadyza</b></p>
+    </footer>
+
+    <script>
+        // --- CONFIG ---
+        const BASE_URL = 'https://www.emsifa.com/api-wilayah-indonesia/api';
+        const ID_ACEH = '11';
+        
+        let searchIndex = [];
+        let isFullDataLoaded = false;
+        let currentNewsList = []; 
+        let currentMode = 'BERITA'; 
+        let currentFocus = -1; // Index untuk Navigasi Keyboard
+
+        // --- DOM ---
+        const wrapperWilayah = document.getElementById('wrapperWilayah');
+        const wrapperBerita = document.getElementById('wrapperBerita');
+        const btnModeWilayah = document.getElementById('btnModeWilayah');
+        const btnModeBerita = document.getElementById('btnModeBerita');
+        const loadingOverlay = document.getElementById('loadingOverlay');
+        const loadingText = document.getElementById('loadingText');
+        const toast = document.getElementById('toast');
+        const toastMessage = document.getElementById('toastMessage');
+        const toastIcon = document.getElementById('toastIcon');
+        const clockTime = document.getElementById('clockTime');
+        const clockDate = document.getElementById('clockDate');
+        const weatherInfo = document.getElementById('weatherInfo');
+        
+        document.addEventListener('DOMContentLoaded', () => {
+            fetchNews("MBG"); 
+            initWilayah(); 
+            startClock();
+            fetchWeather();
+        });
+
+        // --- CLOCK & WEATHER ---
+        function startClock() {
+            function update() {
+                const now = new Date();
+                // Jam
+                clockTime.textContent = now.toLocaleTimeString('id-ID', { hour12: false });
+                // Tanggal
+                const options = { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' };
+                const dateStr = now.toLocaleDateString('id-ID', options);
+                clockDate.textContent = dateStr;
+                document.getElementById('lastUpdate').textContent = dateStr;
+            }
+            update();
+            setInterval(update, 1000);
+        }
+
+        async function fetchWeather() {
+            try {
+                // Koordinat Banda Aceh
+                const res = await fetch('https://api.open-meteo.com/v1/forecast?latitude=5.5483&longitude=95.3238&current=temperature_2m,weather_code&timezone=Asia%2FBangkok');
+                const data = await res.json();
+                const temp = Math.round(data.current.temperature_2m);
+                const code = data.current.weather_code;
+                
+                let icon = '☁️';
+                if(code <= 1) icon = '☀️';
+                else if(code <= 3) icon = '⛅';
+                else if(code <= 67) icon = '🌧️';
+                else if(code >= 95) icon = '⛈️';
+
+                weatherInfo.innerHTML = `${icon} ${temp}°C (Banda Aceh)`;
+            } catch(e) {
+                weatherInfo.textContent = "Cuaca N/A";
+            }
+        }
+
+        function showToast(message, type = 'success') {
+            toastMessage.textContent = message;
+            if(type === 'success') {
+                toastIcon.classList.remove('reset');
+                toastIcon.innerHTML = '<svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"></path></svg>';
+            } else {
+                toastIcon.classList.add('reset');
+                toastIcon.innerHTML = '<svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path></svg>';
+            }
+            toast.classList.add('show');
+            setTimeout(() => { toast.classList.remove('show'); }, 3000);
+        }
+
+        function switchMode(mode) {
+            currentMode = mode;
+            if (mode === 'WILAYAH') {
+                wrapperWilayah.style.display = 'block'; wrapperBerita.style.display = 'none';
+                btnModeWilayah.classList.add('active'); btnModeBerita.classList.remove('active');
+            } else {
+                wrapperWilayah.style.display = 'none'; wrapperBerita.style.display = 'block';
+                btnModeWilayah.classList.remove('active'); btnModeBerita.classList.add('active');
+            }
+        }
+
+        // ======================= BERITA ENGINE =======================
+        const newsSearchInput = document.getElementById('newsSearch');
+        const newsGrid = document.getElementById('newsGrid');
+        const fallbackSearch = document.getElementById('fallbackSearch');
+        const btnGoogleNews = document.getElementById('btnGoogleNews');
+        const countAll = document.getElementById('countAll');
+        const countLokal = document.getElementById('countLokal');
+        const countNasional = document.getElementById('countNasional');
+
+        const TARGET_KEYWORDS = ['mbg', 'bgn', 'gizi', 'stunting', 'makan bergizi', 'makan siang', 'dapur', 'keracunan', 'badan gizi', 'uji coba'];
+
+        const RSS_SOURCES = [
+            // LOKAL ACEH
+            { name: "Serambi Aceh", url: "https://aceh.tribunnews.com/rss", category: "LOKAL", badge: "badge-serambi" },
+            { name: "AJNN", url: "https://www.ajnn.net/rss", category: "LOKAL", badge: "badge-ajnn" },
+            { name: "Antara Aceh", url: "https://aceh.antaranews.com/rss/terkini.xml", category: "LOKAL", badge: "badge-antara" },
+            { name: "Dialeksis", url: "https://dialeksis.com/rss", category: "LOKAL", badge: "badge-dialeksis" },
+            { name: "Portalsatu", url: "https://portalsatu.com/feed/", category: "LOKAL", badge: "badge-portalsatu" },
+            { name: "Infoaceh", url: "https://infoaceh.net/feed/", category: "LOKAL", badge: "badge-infoaceh" },
+            { name: "Acehportal", url: "https://www.acehportal.com/feed", category: "LOKAL", badge: "badge-acehportal" },
+            { name: "Kanalinspirasi", url: "https://kanalinspirasi.com/feed/", category: "LOKAL", badge: "badge-kanalinspirasi" },
+            { name: "RMOL Aceh", url: "https://www.rmolaceh.id/rss.xml", category: "LOKAL", badge: "badge-rmol" },
+            { name: "Acehonline", url: "https://www.acehonline.co/feed", category: "LOKAL", badge: "badge-acehonline" },
+            { name: "Waspada Aceh", url: "https://waspadaaceh.com/feed/", category: "LOKAL", badge: "badge-waspada" },
+            { name: "Kabar Aceh", url: "https://kabaracehonline.com/feed/", category: "LOKAL", badge: "badge-kabaraceh" },
+            { name: "Kontras Aceh", url: "https://kontrasaceh.net/feed/", category: "LOKAL", badge: "badge-kontras" },
+            { name: "Koran Aceh", url: "https://koranaceh.net/feed/", category: "LOKAL", badge: "badge-koran" },
+            { name: "Seputar Aceh", url: "https://seputaraceh.id/feed/", category: "LOKAL", badge: "badge-seputar" },
+            { name: "Prohaba", url: "https://prohaba.tribunnews.com/rss", category: "LOKAL", badge: "badge-prohaba" },
+            { name: "BERITAKINI.CO", url: "https://beritakini.co/rss", category: "LOKAL", badge: "badge-beritakini" },
+
+            // NASIONAL
+            { name: "Detik", url: "https://rss.detik.com/index.php/detikcom", category: "NASIONAL", badge: "badge-detik" },
+            { name: "Kompas", url: "https://www.kompas.com/rss", category: "NASIONAL", badge: "badge-kompas" },
+            { name: "CNN Indonesia", url: "https://www.cnnindonesia.com/nasional/rss", category: "NASIONAL", badge: "badge-cnn" },
+            { name: "Liputan6", url: "https://feed.liputan6.com/rss", category: "NASIONAL", badge: "badge-liputan6" },
+            { name: "Tempo.co", url: "https://rss.tempo.co/nasional", category: "NASIONAL", badge: "badge-tempo" },
+            { name: "Merdeka", url: "https://www.merdeka.com/feed/", category: "NASIONAL", badge: "badge-merdeka" },
+            { name: "CNBC Indonesia", url: "https://www.cnbcindonesia.com/news/rss", category: "NASIONAL", badge: "badge-cnbc" },
+            { name: "Antara News", url: "https://www.antaranews.com/rss/terkini.xml", category: "NASIONAL", badge: "badge-antara" },
+            { name: "Tribunnews", url: "https://www.tribunnews.com/rss/view/nasional", category: "NASIONAL", badge: "badge-tribun" },
+            { name: "Kumparan", url: "https://lapi.kumparan.com/v2.0/rss/", category: "NASIONAL", badge: "badge-kumparan" },
+            { name: "Viva.co.id", url: "https://www.viva.co.id/get/rss", category: "NASIONAL", badge: "badge-viva" },
+            { name: "Okezone", url: "https://sindy.okezone.com/rss", category: "NASIONAL", badge: "badge-okezone" },
+            { name: "Suara.com", url: "https://www.suara.com/rss", category: "NASIONAL", badge: "badge-suara" },
+            { name: "Bisnis.com", url: "https://www.bisnis.com/rss", category: "NASIONAL", badge: "badge-bisnis" },
+            { name: "Kontan", url: "https://rss.kontan.co.id/news", category: "NASIONAL", badge: "badge-kontan" },
+            { name: "IDN Times", url: "https://www.idntimes.com/feed", category: "NASIONAL", badge: "badge-idn" },
+            { name: "Bola.com", url: "https://www.bola.com/rss", category: "NASIONAL", badge: "badge-bola" },
+            { name: "Tirto.id", url: "https://tirto.id/rss", category: "NASIONAL", badge: "badge-tirto" },
+            { name: "Republika", url: "https://www.republika.co.id/rss", category: "NASIONAL", badge: "badge-republika" }
+        ];
+
+        newsSearchInput.addEventListener('keypress', (e) => { if (e.key === 'Enter') fetchNews(e.target.value); });
+
+        function setNewsFilter(category, btn) {
+            document.querySelectorAll('.filter-tab').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            let filtered = (category === 'ALL') ? currentNewsList : currentNewsList.filter(n => n.category === category);
+            renderNews(filtered);
+        }
+
+        async function fetchNews(keyword) {
+            loadingOverlay.classList.add('active'); 
+            
+            let searchTerms = keyword ? [keyword.toLowerCase()] : TARGET_KEYWORDS;
+            
+            if (keyword) {
+                loadingText.textContent = `Mencari Berita "${keyword}"...`;
+                newsSearchInput.value = keyword;
+                btnGoogleNews.href = `https://www.google.com/search?q=${encodeURIComponent(keyword + " berita indonesia")}&tbm=nws`;
+            } else {
+                loadingText.textContent = `Memantau Berita MBG/BGN...`;
+                newsSearchInput.value = "";
+                btnGoogleNews.href = `https://www.google.com/search?q=${encodeURIComponent("MBG Makan Bergizi Gratis Berita")}&tbm=nws`;
+            }
+
+            newsGrid.innerHTML = ''; 
+            fallbackSearch.style.display = 'none';
+
+            try {
+                // Fetch with count=20 for history
+                const promises = RSS_SOURCES.map(source => 
+                    fetch(`https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(source.url)}&count=20`)
+                    .then(r => r.json()).then(d => {
+                        return d.status === 'ok' ? d.items.map(i => ({...i, sourceName: source.name, badgeType: source.badge, category: source.category})) : [];
+                    }).catch(()=>[])
+                );
+                
+                const results = await Promise.all(promises);
+                let allNews = results.flat().sort((a,b) => new Date(b.pubDate) - new Date(a.pubDate));
+                
+                // FILTER HANYA BERITA < 7 HARI & KATA KUNCI
+                const sevenDaysAgo = new Date();
+                sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
+
+                const filtered = allNews.filter(n => {
+                    const pubDate = new Date(n.pubDate);
+                    if (pubDate < sevenDaysAgo) return false; 
+                    const title = n.title.toLowerCase();
+                    const desc = (n.description || "").toLowerCase();
+                    return searchTerms.some(term => title.includes(term) || desc.includes(term));
+                });
+
+                currentNewsList = filtered;
+
+                countAll.textContent = currentNewsList.length;
+                countLokal.textContent = currentNewsList.filter(n => n.category === 'LOKAL').length;
+                countNasional.textContent = currentNewsList.filter(n => n.category === 'NASIONAL').length;
+
+                document.querySelectorAll('.filter-tab').forEach(b => b.classList.remove('active'));
+                document.querySelector('.filter-tab').classList.add('active'); 
+
+                if(currentNewsList.length === 0) {
+                     const msg = document.createElement('div');
+                    msg.style.gridColumn = "1/-1"; msg.style.textAlign = "center";
+                    let topic = keyword || "MBG/BGN";
+                    msg.innerHTML = `<div style="background:#F3F4F6; color:#374151; padding:2rem; border-radius:16px; border:1px solid #E5E7EB;">
+                        <svg style="width:40px; height:40px; margin:0 auto 10px; color:#9CA3AF;" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"></path></svg>
+                        <h3 style="font-size:1.1rem; margin-bottom:5px;">Belum ada berita terkait "${topic}" dalam 7 hari terakhir</h3>
+                        <p style="font-size:0.9rem; color:#6B7280;">Sistem kami memantau 33 portal berita, namun belum menemukan kata kunci tersebut.</p>
+                    </div>`;
+                    newsGrid.appendChild(msg);
+                } else {
+                    renderNews(currentNewsList);
+                }
+                
+                fallbackSearch.style.display = 'block';
+
+            } catch(e) { console.error(e); }
+            loadingOverlay.classList.remove('active');
+        }
+
+        function renderNews(items) {
+            newsGrid.innerHTML = ''; 
+            items.forEach(item => {
+                const date = new Date(item.pubDate);
+                const timeAgo = getTimeAgo(date);
+                const div = document.createElement("div"); div.innerHTML = item.description;
+                const summary = (div.textContent || div.innerText || "").substring(0, 110) + "...";
+                const card = document.createElement('a'); card.className = 'news-card'; card.href = item.link; card.target = '_blank';
+                card.innerHTML = `<div class="news-content"><div class="news-header"><span class="news-badge ${item.badgeType}">${item.sourceName}</span><span class="time-ago">${timeAgo}</span></div><h3 class="news-title">${item.title}</h3><p class="news-snippet">${summary}</p><div class="news-footer">Baca Selengkapnya<svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg></div></div>`;
+                newsGrid.appendChild(card);
+            });
+        }
+
+        function getTimeAgo(date) {
+            const seconds = Math.floor((new Date() - date) / 1000);
+            let interval = seconds / 3600;
+            if (interval > 1) { if (interval > 24) return Math.floor(interval/24) + " hari lalu"; return Math.floor(interval) + " jam lalu"; }
+            interval = seconds / 60; if (interval > 1) return Math.floor(interval) + " menit lalu"; return "Baru saja";
+        }
+
+        // ======================= WILAYAH ENGINE =======================
+        const regencySelect = document.getElementById('regencySelect');
+        const districtSelect = document.getElementById('districtSelect');
+        const resultCard = document.getElementById('resultCard');
+        const tableBody = document.getElementById('tableBody');
+        const totalCount = document.getElementById('totalCount');
+        const resultTitle = document.getElementById('resultTitle');
+        const resultSubtitle = document.getElementById('resultSubtitle');
+        const globalSearch = document.getElementById('globalSearch');
+        const suggestionsBox = document.getElementById('suggestions');
+        const btnLoadAll = document.getElementById('btnLoadAll');
+        const dbStatus = document.getElementById('dbStatus');
+
+        async function initWilayah() {
+            try {
+                const res = await fetch(`${BASE_URL}/regencies/${ID_ACEH}.json`);
+                const regencies = await res.json();
+                regencies.forEach(r => searchIndex.push({type: 'KABUPATEN', name: r.name, id: r.id}));
+                regencies.sort((a,b) => a.name.localeCompare(b.name)).forEach(r => {
+                    const opt = document.createElement('option'); opt.value = r.id; opt.textContent = r.name; regencySelect.appendChild(opt);
+                });
+                const promises = regencies.map(r => fetch(`${BASE_URL}/districts/${r.id}.json`).then(res=>res.json()).then(d=>d.map(x=>({...x, parentId:r.id, parentName:r.name}))).catch(()=>[]));
+                const allDistricts = (await Promise.all(promises)).flat();
+                allDistricts.forEach(d => searchIndex.push({type:'KECAMATAN', name:d.name, id:d.id, parentName:d.parentName, parentId:d.parentId}));
+            } catch(e) {}
+        }
+
+        btnLoadAll.addEventListener('click', async () => {
+            if (!isFullDataLoaded) {
+                loadingOverlay.classList.add('active'); loadingText.textContent = "Mengunduh Database Desa...";
+                try {
+                    let allDistricts = searchIndex.filter(x => x.type === 'KECAMATAN');
+                    let allVillages = [];
+                    const chunkSize = 25; 
+                    for (let i = 0; i < allDistricts.length; i += chunkSize) {
+                        const chunk = allDistricts.slice(i, i + chunkSize);
+                        loadingText.textContent = `Unduh Desa: ${Math.round((i/allDistricts.length)*100)}%`;
+                        const promises = chunk.map(d => fetch(`${BASE_URL}/villages/${d.id}.json`).then(r => r.json()).then(v => v.map(x => ({type: 'DESA', name: x.name, id: x.id, parentId: d.id, parentName: d.name, grandParentName: d.parentName}))).catch(() => []));
+                        const res = await Promise.all(promises);
+                        res.forEach(arr => allVillages = allVillages.concat(arr));
+                    }
+                    searchIndex = searchIndex.concat(allVillages);
+                    isFullDataLoaded = true;
+                    btnLoadAll.innerHTML = '<svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg> Matikan Mode Lengkap';
+                    btnLoadAll.classList.add('danger');
+                    dbStatus.textContent = "Mode Lengkap (Aktif)";
+                    dbStatus.classList.add('active');
+                    showToast(`Berhasil memuat ${allVillages.length} desa!`, 'success');
+                } catch(e) { alert("Gagal memuat."); }
+                loadingOverlay.classList.remove('active');
+            } else {
+                loadingOverlay.classList.add('active'); loadingText.textContent = "Membersihkan Memori...";
+                setTimeout(() => {
+                    searchIndex = searchIndex.filter(item => item.type !== 'DESA'); 
+                    isFullDataLoaded = false;
+                    btnLoadAll.innerHTML = '<svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg> Load Semua Desa (6.500+)';
+                    btnLoadAll.classList.remove('danger');
+                    dbStatus.textContent = "Mode Ringan (Kab/Kec)";
+                    dbStatus.classList.remove('active');
+                    globalSearch.value = ''; resultCard.style.display = 'none';
+                    loadingOverlay.classList.remove('active');
+                    showToast("Mode Lengkap dimatikan.", "reset");
+                }, 500);
+            }
+        });
+
+        // FIXED KEYBOARD NAVIGATION
+        globalSearch.addEventListener('input', (e) => {
+            const val = e.target.value.toLowerCase();
+            suggestionsBox.innerHTML = '';
+            currentFocus = -1;
+            if (val.length < 2) { suggestionsBox.classList.remove('active'); return; }
+            const matches = searchIndex.filter(i => i.name.toLowerCase().includes(val)).slice(0, 8);
+            if (matches.length > 0) {
+                matches.forEach((m, idx) => {
+                    const div = document.createElement('div');
+                    div.className = 'suggestion-item';
+                    div.setAttribute('data-idx', idx);
+                    let label = m.type;
+                    let info = m.type === 'DESA' ? `<small style="color:#64748B">Kec. ${m.parentName}</small>` : '';
+                    div.innerHTML = `<div><b>${m.name}</b> ${info}</div><span style="font-size:0.7rem; background:#F1F5F9; padding:2px 6px; border-radius:4px; height:fit-content;">${label}</span>`;
+                    div.addEventListener('click', () => selectItem(m));
+                    suggestionsBox.appendChild(div);
+                });
+                suggestionsBox.classList.add('active');
+            } else { suggestionsBox.classList.remove('active'); }
+        });
+
+        globalSearch.addEventListener('keydown', (e) => {
+            let items = suggestionsBox.querySelectorAll('.suggestion-item');
+            if (e.key === 'ArrowDown') {
+                currentFocus++;
+                addActive(items);
+            } else if (e.key === 'ArrowUp') {
+                currentFocus--;
+                addActive(items);
+            } else if (e.key === 'Enter') {
+                e.preventDefault();
+                if (currentFocus > -1 && items[currentFocus]) {
+                    items[currentFocus].click();
+                } else if(items.length > 0) {
+                    items[0].click(); 
+                }
+            }
+        });
+
+        function addActive(items) {
+            if (!items) return false;
+            items.forEach(x => x.classList.remove('selected'));
+            if (currentFocus >= items.length) currentFocus = 0;
+            if (currentFocus < 0) currentFocus = (items.length - 1);
+            items[currentFocus].classList.add('selected');
+            items[currentFocus].scrollIntoView({ block: "nearest" });
+        }
+
+        async function selectItem(item) {
+            globalSearch.value = item.name;
+            suggestionsBox.classList.remove('active');
+            if(item.type === 'KABUPATEN') {
+                regencySelect.value = item.id; regencySelect.dispatchEvent(new Event('change')); return;
+            }
+            renderResult(item);
+        }
+
+        async function renderResult(item) {
+            resultCard.style.display = 'block'; tableBody.innerHTML = '';
+            if(item.type === 'DESA') {
+                resultTitle.textContent = "Detail Desa"; resultSubtitle.textContent = `Kec. ${item.parentName}`;
+                totalCount.textContent = 1; renderRow(item, 1);
+            } else if(item.type === 'KECAMATAN') {
+                resultTitle.textContent = `Desa di ${item.name}`; resultSubtitle.textContent = item.parentName;
+                let villages = [];
+                if(isFullDataLoaded) villages = searchIndex.filter(x => x.parentId === item.id && x.type === 'DESA');
+                else {
+                    loadingOverlay.classList.add('active'); loadingText.textContent = "Mengambil data desa...";
+                    try {
+                        const res = await fetch(`${BASE_URL}/villages/${item.id}.json`);
+                        villages = (await res.json()).map(v => ({type:'DESA', name:v.name, id:v.id, parentName:item.name}));
+                    } catch(e){}
+                    loadingOverlay.classList.remove('active');
+                }
+                totalCount.textContent = villages.length;
+                villages.sort((a,b)=>a.name.localeCompare(b.name)).forEach((v,i) => renderRow(v, i+1));
+            } else if(item.type === 'KABUPATEN') {
+                resultTitle.textContent = `Kecamatan di ${item.name}`;
+                let districts = searchIndex.filter(x => x.parentId === item.id && x.type === 'KECAMATAN');
+                if(districts.length === 0) {
+                     const res = await fetch(`${BASE_URL}/districts/${item.id}.json`);
+                     districts = (await res.json()).map(d => ({type:'KECAMATAN', name:d.name, id:d.id, parentName:item.name}));
+                }
+                totalCount.textContent = districts.length;
+                districts.sort((a,b)=>a.name.localeCompare(b.name)).forEach((d,i) => renderRow(d, i+1));
+            }
+        }
+
+        function renderRow(item, i) {
+            const tr = document.createElement('tr');
+            let col3 = item.type === 'DESA' ? `<a href="http://maps.google.com/?q=Desa ${item.name}, ${item.parentName}, Aceh" target="_blank" class="btn-map">🗺️ Peta</a>` : `<span style="font-size:0.75rem; background:#F1F5F9; padding:2px 6px; border-radius:4px;">${item.type}</span>`;
+            tr.innerHTML = `<td>${i}</td><td style="font-weight:600">${item.name}</td><td>${col3}</td>`;
+            tableBody.appendChild(tr);
+        }
+
+        regencySelect.addEventListener('change', async (e) => {
+            const id = e.target.value;
+            districtSelect.innerHTML = '<option value="">-- Pilih Kecamatan --</option>'; districtSelect.disabled = true;
+            if(!id) return;
+            const kab = searchIndex.find(x => x.id === id && x.type === 'KABUPATEN');
+            renderResult(kab);
+            let districts = searchIndex.filter(x => x.parentId === id && x.type === 'KECAMATAN');
+            if(districts.length === 0) {
+                 const res = await fetch(`${BASE_URL}/districts/${id}.json`);
+                 districts = (await res.json()).map(d => ({type:'KECAMATAN', name:d.name, id:d.id, parentName:kab.name, parentId:id}));
+                 districts.forEach(d => searchIndex.push(d));
+            }
+            districts.sort((a,b)=>a.name.localeCompare(b.name)).forEach(d => {
+                const opt = document.createElement('option'); opt.value = d.id; opt.textContent = d.name; districtSelect.appendChild(opt);
+            });
+            districtSelect.disabled = false;
+        });
+
+        districtSelect.addEventListener('change', (e) => {
+            const id = e.target.value; if(!id) return;
+            const kec = searchIndex.find(x => x.id === id && x.type === 'KECAMATAN');
+            renderResult(kec);
+        });
+    </script>
+</body>
+</html>
